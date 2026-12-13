@@ -11,6 +11,13 @@ fun toggleFavorite(current: List<String>, key: String): List<String> = when {
     else -> current
 }
 
+/**
+ * Cambio de favorito hecho por el usuario: antes de aplicar el límite se descartan
+ * las claves de apps que ya no están instaladas, para que no ocupen hueco.
+ */
+fun editFavorites(current: List<String>, key: String, installedKeys: Set<String>): List<String> =
+    toggleFavorite(current.filter { it in installedKeys }, key)
+
 /** Las apps favoritas en el orden guardado, omitiendo las que ya no están instaladas. */
 fun resolveFavorites(keys: List<String>, installed: List<AppEntry>): List<AppEntry> {
     val byKey = installed.associateBy { it.key }

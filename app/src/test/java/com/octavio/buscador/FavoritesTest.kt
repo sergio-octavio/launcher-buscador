@@ -18,4 +18,10 @@ class FavoritesTest {
         val b = AppEntry("B", "p.b", "M")
         assertEquals(listOf(b, a), resolveFavorites(listOf(b.key, "gone/X", a.key), listOf(a, b)))
     }
+
+    @Test fun uninstalledFavoritesFreeTheirSlotWhenEditing() {
+        val full = listOf("p.1/M", "p.2/M", "p.3/M", "p.4/M", "gone/X")
+        val installed = setOf("p.1/M", "p.2/M", "p.3/M", "p.4/M", "p.6/M")
+        assertEquals(listOf("p.1/M", "p.2/M", "p.3/M", "p.4/M", "p.6/M"), editFavorites(full, "p.6/M", installed))
+    }
 }

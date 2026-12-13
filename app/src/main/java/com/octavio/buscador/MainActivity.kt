@@ -22,6 +22,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.octavio.buscador.ui.HomeScreen
 import com.octavio.buscador.ui.SearchPanel
@@ -54,12 +56,15 @@ class MainActivity : ComponentActivity() {
                 BackHandler { closeSearch() }
 
                 Box {
-                    HomeScreen(
-                        favorites = favorites,
-                        icon = repository::icon,
-                        onOpen = ::open,
-                        onSwipeUp = { searchOpen = true },
-                    )
+                    // Con el panel abierto, TalkBack no debe llegar a la pantalla de inicio de debajo.
+                    Box(if (searchOpen) Modifier.clearAndSetSemantics {} else Modifier) {
+                        HomeScreen(
+                            favorites = favorites,
+                            icon = repository::icon,
+                            onOpen = ::open,
+                            onSwipeUp = { searchOpen = true },
+                        )
+                    }
                     AnimatedVisibility(
                         visible = searchOpen,
                         enter = slideInVertically { it } + fadeIn(),
@@ -106,8 +111,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun toggleFavoriteFor(app: AppEntry) {
-        val updated = toggleFavorite(favoriteKeys, app.key)
-        if (updated == favoriteKeys) {
+        val installedKeys = repository.apps.value.mapTo(HashSet()) { it.key }
+        val updated = editFavorites(favoriteKeys, app.key, installedKeys)
+        if (app.key !in favoriteKeys && app.key !in updated) {
             Toast.makeText(this, "Máximo $MAX_FAVORITES favoritos", Toast.LENGTH_SHORT).show()
             return
         }

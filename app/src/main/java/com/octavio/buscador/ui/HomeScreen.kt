@@ -1,5 +1,10 @@
 package com.octavio.buscador.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -18,7 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,13 +35,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.octavio.buscador.AppEntry
-import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -94,12 +101,13 @@ fun HomeScreen(
                     Text(app.label, style = onWallpaper.copy(fontSize = 20.sp))
                 }
             }
-            Spacer(Modifier.height(24.dp))
-            Text(
-                "Desliza hacia arriba para buscar",
-                style = onWallpaper.copy(fontSize = 14.sp, color = Color.White.copy(alpha = 0.75f)),
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
+            if (favorites.isEmpty()) {
+                Text(
+                    "Desliza hacia arriba para buscar",
+                    style = onWallpaper.copy(fontSize = 14.sp, color = Color.White.copy(alpha = 0.75f)),
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp),
+                )
+            }
         }
     }
 }
@@ -107,11 +115,27 @@ fun HomeScreen(
 @Composable
 private fun Clock(modifier: Modifier = Modifier) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay((60 - now.second) * 1000L)
-            now = LocalDateTime.now()
+    // delay() se detiene con el móvil dormido: al despertar, la hora estaría atrasada.
+    // El sistema avisa cada minuto y al cambiar hora o zona; además se repasa al volver.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { now = LocalDateTime.now() }
+    val context = LocalContext.current
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                now = LocalDateTime.now()
+            }
         }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            context.registerReceiver(receiver, filter)
+        }
+        onDispose { context.unregisterReceiver(receiver) }
     }
     Column(modifier) {
         Text(

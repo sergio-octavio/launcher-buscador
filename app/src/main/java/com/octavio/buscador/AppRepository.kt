@@ -30,6 +30,9 @@ class AppRepository(private val context: Context) {
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps
 
+    /** Tras close() se ignoran avisos de paquetes que ya estuvieran en cola. */
+    private var closed = false
+
     @Volatile private var infos: Map<String, LauncherActivityInfo> = emptyMap()
 
     /** Solo se toca desde el hilo principal (composición). */
@@ -51,6 +54,7 @@ class AppRepository(private val context: Context) {
     }
 
     fun refresh() {
+        if (closed) return
         loader.execute {
             val list = launcherApps.getActivityList(null, user)
                 .filter { it.componentName.packageName != context.packageName }
@@ -80,6 +84,7 @@ class AppRepository(private val context: Context) {
     }
 
     fun close() {
+        closed = true
         launcherApps.unregisterCallback(callback)
         loader.shutdown()
     }
