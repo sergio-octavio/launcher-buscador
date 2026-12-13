@@ -24,6 +24,14 @@ fun resolveFavorites(keys: List<String>, installed: List<AppEntry>): List<AppEnt
     return keys.mapNotNull { byKey[it] }
 }
 
+/** Con la búsqueda vacía, los favoritos van primero (en su orden) y después el resto. */
+fun favoritesFirst(results: List<AppEntry>, favoriteKeys: List<String>, query: String): List<AppEntry> {
+    if (normalize(query).isNotEmpty()) return results
+    val favorites = resolveFavorites(favoriteKeys, results)
+    val favoriteSet = favorites.mapTo(HashSet()) { it.key }
+    return favorites + results.filter { it.key !in favoriteSet }
+}
+
 /** Guarda las claves de los favoritos en SharedPreferences. */
 class FavoritesStore(context: Context) {
     private val prefs = context.getSharedPreferences("buscador", Context.MODE_PRIVATE)

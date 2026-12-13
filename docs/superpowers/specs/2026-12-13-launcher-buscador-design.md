@@ -48,3 +48,18 @@ construir un lanzador propio (opción 2) en lugar del cajón nativo de Xiaomi.
   (escucha de `LauncherApps.Callback`).
 - Atrás o deslizar hacia abajo cierra el panel de búsqueda.
 - Pruebas unitarias para la lógica de filtrado (normalización de tildes, orden).
+
+## Cambio (2026-12-13, tras probar en el móvil): complemento en vez de lanzador
+Octavio quiere seguir usando el lanzador de Xiaomi. En su HyperOS 3 el gesto de
+deslizar hacia arriba en el inicio solo admite "Buscar" (Google, no encuentra apps),
+"Centro de contenido" o "Nada", y la búsqueda global solo puede ser una app del sistema.
+- "Buscador" deja de declararse HOME. Pasa a ser una pantalla de búsqueda flotante
+  (`SearchActivity`) que se abre sobre lo que haya y se cierra al abrir una app o salir.
+- Un servicio de accesibilidad pone una franja invisible de 16 dp en el borde inferior,
+  encima de la barra de 3 botones. Deslizar hacia arriba desde ella (40 dp) abre el
+  buscador, en el inicio o dentro de cualquier app.
+- Los toques que no son deslizamiento se reenvían a lo que hay debajo (`dispatchGesture`),
+  para no perder botones pegados abajo.
+- La franja se oculta con el teclado visible y con la pantalla bloqueada.
+- Favoritos: con la búsqueda vacía salen primero; se marcan con pulsación larga (máx. 5).
+- Limitación aceptada: con navegación por gestos el borde inferior es del sistema.

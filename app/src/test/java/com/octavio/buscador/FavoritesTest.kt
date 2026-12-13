@@ -24,4 +24,14 @@ class FavoritesTest {
         val installed = setOf("p.1/M", "p.2/M", "p.3/M", "p.4/M", "p.6/M")
         assertEquals(listOf("p.1/M", "p.2/M", "p.3/M", "p.4/M", "p.6/M"), editFavorites(full, "p.6/M", installed))
     }
+
+    private val a = AppEntry("A", "p.a", "M")
+    private val b = AppEntry("B", "p.b", "M")
+    private val c = AppEntry("C", "p.c", "M")
+
+    @Test fun favoritesComeFirstWhenQueryIsEmpty() =
+        assertEquals(listOf(c, a, b), favoritesFirst(listOf(a, b, c), listOf(c.key, "gone/X", a.key), "  "))
+
+    @Test fun favoritesDoNotReorderARealSearch() =
+        assertEquals(listOf(a, b, c), favoritesFirst(listOf(a, b, c), listOf(c.key), "p"))
 }

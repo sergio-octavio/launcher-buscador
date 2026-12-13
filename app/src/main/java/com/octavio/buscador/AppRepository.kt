@@ -18,9 +18,19 @@ import java.util.concurrent.Executors
 
 /**
  * Lista de apps instaladas que se pueden abrir, siempre al día: se recarga al
- * volver al lanzador y cuando se instala, actualiza o desinstala una app.
+ * abrir el buscador y cuando se instala, actualiza o desinstala una app.
  */
-class AppRepository(private val context: Context) {
+class AppRepository private constructor(private val context: Context) {
+    companion object {
+        @Volatile private var instance: AppRepository? = null
+
+        /** Una sola lista para todo el proceso: el buscador abre al instante y los iconos se reutilizan. */
+        fun get(context: Context): AppRepository =
+            instance ?: synchronized(this) {
+                instance ?: AppRepository(context.applicationContext).also { instance = it }
+            }
+    }
+
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val user: UserHandle = Process.myUserHandle()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -29,9 +39,6 @@ class AppRepository(private val context: Context) {
 
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps
-
-    /** Tras close() se ignoran avisos de paquetes que ya estuvieran en cola. */
-    private var closed = false
 
     @Volatile private var infos: Map<String, LauncherActivityInfo> = emptyMap()
 
@@ -54,7 +61,6 @@ class AppRepository(private val context: Context) {
     }
 
     fun refresh() {
-        if (closed) return
         loader.execute {
             val list = launcherApps.getActivityList(null, user)
                 .filter { it.componentName.packageName != context.packageName }
@@ -81,12 +87,6 @@ class AppRepository(private val context: Context) {
     } catch (e: RuntimeException) { // ActivityNotFoundException, SecurityException
         refresh()
         false
-    }
-
-    fun close() {
-        closed = true
-        launcherApps.unregisterCallback(callback)
-        loader.shutdown()
     }
 
     private fun changed(packageName: String) {
