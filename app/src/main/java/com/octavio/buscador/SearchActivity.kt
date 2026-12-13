@@ -21,8 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.octavio.buscador.ui.SearchPanel
 
 /**
- * Buscador flotante: se abre encima de lo que haya (desde la franja inferior o desde
- * su icono) y se cierra al abrir una app, con Atrás o al salir a otra cosa.
+ * Buscador flotante: se abre encima de lo que haya (con el gesto "Buscar" del lanzador,
+ * que lanza la búsqueda global, o desde su icono) y se cierra al abrir una app, con Atrás o al salir a otra cosa.
  */
 class SearchActivity : ComponentActivity() {
     private lateinit var repository: AppRepository

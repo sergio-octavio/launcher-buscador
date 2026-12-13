@@ -63,3 +63,17 @@ deslizar hacia arriba en el inicio solo admite "Buscar" (Google, no encuentra ap
 - La franja se oculta con el teclado visible y con la pantalla bloqueada.
 - Favoritos: con la búsqueda vacía salen primero; se marcan con pulsación larga (máx. 5).
 - Limitación aceptada: con navegación por gestos el borde inferior es del sistema.
+
+## Cambio final (2026-12-13): gesto nativo del lanzador como disparador
+Octavio quiere conservar la navegación por gestos de Android (deslizar desde el borde
+inferior = inicio / recientes) y activar el buscador deslizando hacia arriba a media
+pantalla en el inicio.
+- El lanzador de Xiaomi, con el gesto en "Buscar", lanza `android.search.action.GLOBAL_SEARCH`.
+  Android elige la actividad según el ajuste seguro `search_global_search_activity`.
+- `SearchActivity` declara `GLOBAL_SEARCH`; el ajuste se fija una vez por ADB. Probado en
+  Redmi Note 13 Pro+ (HyperOS 3, Android 16): el gesto abre el buscador y los gestos de
+  navegación siguen intactos.
+- Se eliminan la franja inferior y el servicio de accesibilidad (sustituyen a la sección
+  anterior "complemento en vez de lanzador").
+- Solo funciona desde la pantalla de inicio: dentro de las apps deslizar hacia arriba es scroll.
+- Licencia MIT.

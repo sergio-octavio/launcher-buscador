@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Buscador</string>
-    <string name="edge_service_label">Buscador: deslizar desde abajo</string>
-    <string name="edge_service_description">Pone una franja invisible en el borde inferior. Al deslizar hacia arriba desde ella se abre el buscador de apps. No lee el contenido de la pantalla: solo mira si el teclado está abierto, para ocultar la franja.</string>
 </resources>

@@ -13,7 +13,7 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.Buscador">
 
-        <!-- Buscador flotante: se abre desde la franja inferior o desde su icono. -->
+        <!-- Buscador flotante: se abre con el gesto "Buscar" del lanzador (búsqueda global) o desde su icono. -->
         <activity
             android:name=".SearchActivity"
             android:exported="true"
@@ -25,19 +25,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Puede hacer de "búsqueda global" (lo que abre el lanzador al deslizar hacia arriba). -->
+            <intent-filter>
+                <action android:name="android.search.action.GLOBAL_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
-        <service
-            android:name=".EdgeSwipeService"
-            android:exported="true"
-            android:label="@string/edge_service_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/edge_swipe_service" />
-        </service>
     </application>
 </manifest>
