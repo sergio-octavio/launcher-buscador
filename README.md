@@ -145,11 +145,21 @@ Your phone should be listed as `device`. If it says `unauthorized`, accept the *
 
 ### 3. Install the app
 
-Download the APK from the *Releases* section, or build it yourself (see [Building from source](#building-from-source)), then:
+Download **`Buscador-vX.Y.Z.apk`** from the [latest release](https://github.com/sergio-octavio/launcher-buscador/releases/latest), or build it yourself (see [Building from source](#building-from-source)).
+
+Optionally, check that the file is intact by comparing its SHA-256 with the `.sha256` file published next to it:
 
 ```bash
-adb install app-debug.apk
+sha256sum Buscador-v1.0.0.apk
 ```
+
+Then install it:
+
+```bash
+adb install Buscador-v1.0.0.apk
+```
+
+> You can also copy the APK to the phone and open it there (allowing "install unknown apps" for your file manager). ADB is still needed once for step 4.
 
 > **On Xiaomi phones** a prompt *"Install this app via USB?"* appears on the phone with a countdown. **You must tap Install on the phone.** Otherwise installation fails with `INSTALL_FAILED_USER_RESTRICTED`.
 
@@ -234,6 +244,23 @@ To build and install on the connected phone in one step:
 ```bash
 ./gradlew :app:installDebug
 ```
+
+### Release build (signed and shrunk)
+
+The APKs published in *Releases* are built with:
+
+```bash
+./gradlew :app:assembleRelease
+# → app/build/outputs/apk/release/app-release.apk  (~2 MB)
+```
+
+- **Shrinking.** R8 removes unused code and resources, taking the APK from about 20 MB to about 2 MB.
+- **Signing.**
+  - The release is signed with a key that is **not** in this repository.
+  - Gradle reads it from a git-ignored `keystore.properties` file at the project root, which holds `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+  - Without that file, the build still works but produces an **unsigned** APK, which you can sign with your own key using `apksigner`.
+
+> An app signed with one key cannot be updated with an APK signed by another. If you installed a build you made yourself, uninstall it before installing an official release, and vice versa.
 
 > **About Java versions:** Gradle 8.14 does not run on Java 25. If your Android Studio bundles a JBR 25, use a JDK 17 or 21 instead.
 

@@ -1,5 +1,7 @@
 // Build configuration of the Buscador Android app.
 
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -17,13 +19,38 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
+    }
+
+    // Release signing. The key and its passwords live in `keystore.properties` at the project
+    // root (git-ignored, never committed). That file contains:
+    //   storeFile=/absolute/path/to/release.jks
+    //   storePassword=...
+    //   keyAlias=...
+    //   keyPassword=...
+    // Without it, `assembleRelease` still builds, but produces an unsigned APK.
+    // Keep the keystore backed up: updates must be signed with the same key or Android refuses them.
+    val keystoreFile = rootProject.file("keystore.properties")
+    val releaseSigning = if (keystoreFile.exists()) {
+        val props = Properties().apply { keystoreFile.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = file(props.getProperty("storeFile"))
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias")
+            keyPassword = props.getProperty("keyPassword")
+        }
+    } else {
+        null
     }
 
     buildTypes {
         release {
-            // The app is tiny; shrinking would add ProGuard rules to maintain for little gain.
-            isMinifyEnabled = false
+            signingConfig = releaseSigning
+            // R8 strips unused code and resources (mostly from Compose): ~20 MB → a few MB.
+            // No custom rules are needed: the app uses no reflection or serialization.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
     // Java 17 bytecode. Build with a full JDK 17-21 (Gradle 8.14 cannot run on Java 25).
