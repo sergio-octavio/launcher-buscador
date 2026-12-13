@@ -39,12 +39,35 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.octavio.buscador.AppEntry
+import com.octavio.buscador.R
 
+/**
+ * The search UI: a text field on top and the matching apps below.
+ *
+ * Behavior:
+ * - The field takes focus and the keyboard opens as soon as the panel appears.
+ * - The keyboard's action key (→ / Go) opens the app when exactly one result is left.
+ * - Tapping a row opens the app; long-pressing it adds or removes it from favorites (★).
+ * - Back, or pulling the list down while it is already at the top, closes the panel.
+ * - With no matches, a "No results" message is shown.
+ *
+ * The composable is stateless: the caller owns the query, the results and the favorites.
+ *
+ * @param query current text in the search field.
+ * @param onQueryChange called with the new text on every keystroke.
+ * @param results apps to show, already filtered and ordered.
+ * @param favoriteKeys keys of favorite apps, used to draw the star.
+ * @param icon returns the icon of an app (called on the main thread while composing).
+ * @param onOpen called when the user chooses an app.
+ * @param onToggleFavorite called on long press.
+ * @param onClose called when the user dismisses the panel.
+ */
 @Composable
 fun SearchPanel(
     query: String,
@@ -64,7 +87,8 @@ fun SearchPanel(
     }
     BackHandler(onBack = onClose)
 
-    // Tirar hacia abajo cuando la lista ya está arriba del todo cierra el panel.
+    // Pull-to-close: when the list is already scrolled to the top, any further downward drag
+    // is reported as "available" scroll. Once it adds up to 120 dp, the panel closes.
     val closeDistance = with(LocalDensity.current) { 120.dp.toPx() }
     val currentOnClose by rememberUpdatedState(onClose)
     val pullToClose = remember(closeDistance) {
@@ -93,7 +117,7 @@ fun SearchPanel(
     Column(
         Modifier
             .fillMaxSize()
-            // El panel se traga todos los toques: que no lleguen a los favoritos de debajo.
+            // Swallow every touch, including on empty areas, so nothing reaches what is underneath.
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
             .background(Color(0xF0121212))
             .statusBarsPadding()
@@ -104,8 +128,9 @@ fun SearchPanel(
             value = query,
             onValueChange = onQueryChange,
             singleLine = true,
-            placeholder = { Text("Buscar apps") },
+            placeholder = { Text(stringResource(R.string.search_hint)) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+            // Only an unambiguous query opens an app from the keyboard.
             keyboardActions = KeyboardActions(onGo = { results.singleOrNull()?.let(onOpen) }),
             modifier = Modifier
                 .fillMaxWidth()
@@ -115,7 +140,7 @@ fun SearchPanel(
 
         if (results.isEmpty()) {
             Text(
-                "Sin resultados",
+                stringResource(R.string.no_results),
                 color = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally),
             )
@@ -123,18 +148,24 @@ fun SearchPanel(
             LazyColumn(Modifier.fillMaxWidth().weight(1f).nestedScroll(pullToClose)) {
                 items(results, key = { it.key }) { app ->
                     val isFavorite = app.key in favoriteKeys
+                    val openLabel = stringResource(R.string.action_open)
+                    val favoriteLabel = stringResource(
+                        if (isFavorite) R.string.action_remove_favorite else R.string.action_add_favorite,
+                    )
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .combinedClickable(
-                                onClickLabel = "Abrir",
-                                onLongClickLabel = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
+                                // Announced by TalkBack, so the long press is discoverable.
+                                onClickLabel = openLabel,
+                                onLongClickLabel = favoriteLabel,
                                 onLongClick = { onToggleFavorite(app) },
                                 onClick = { onOpen(app) },
                             )
                             .padding(vertical = 10.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        // The label next to it already names the app, so the icon is decorative.
                         Image(icon(app), contentDescription = null, Modifier.size(40.dp))
                         Spacer(Modifier.width(16.dp))
                         Text(

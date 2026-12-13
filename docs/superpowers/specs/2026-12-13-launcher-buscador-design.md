@@ -1,79 +1,82 @@
-# Launcher con búsqueda de apps — diseño (corto)
+# App search for the home screen — design
 
-## Intención
-Octavio quiere, en su Xiaomi Redmi (Note) 13 Pro con HyperOS, deslizar de abajo
-hacia arriba y buscar entre sus apps instaladas escribiendo el nombre. Eligió
-construir un lanzador propio (opción 2) en lugar del cajón nativo de Xiaomi.
+> This document records how the design evolved. The **current design** is the last
+> section, "Final design: the launcher's native gesture as the trigger". Earlier
+> sections are kept as history; they describe versions that were built, tested and
+> then replaced.
 
-## Objetivos
-- Pantalla de inicio limpia: hora, fecha y unas pocas apps favoritas.
-- Deslizar hacia arriba en la pantalla de inicio abre un panel de búsqueda con el
-  teclado ya abierto y la lista de apps.
-- La lista se filtra al escribir, sin distinguir mayúsculas ni tildes
-  ("camara" encuentra "Cámara").
-- Si al escribir queda una sola app, Enter la abre.
-- Se instala como APK y se elige como pantalla de inicio en Ajustes; se puede
-  volver al lanzador de Xiaomi en cualquier momento.
+## Intent
+On a Xiaomi Redmi Note 13 Pro+ running HyperOS, the user wants to swipe up and find any
+installed app by typing part of its name.
 
-## No objetivos
-- Gesto global desde dentro de otras apps (Android reserva el deslizamiento
-  inferior para el gesto de inicio; no se intercepta).
-- Widgets, carpetas, fondos animados, temas.
+## Goals
+- Swiping up on the home screen opens a search panel with the keyboard already open and the
+  list of apps.
+- The list filters while typing, ignoring case and accents ("camara" finds "Cámara").
+- If a single app is left, Enter opens it.
+- Installs as an APK and can be removed at any time, leaving the phone as it was.
 
-## Anti-objetivos
-- Que la búsqueda tarde en aparecer o que haya que tocar la barra para escribir.
-- Que el lanzador quede atrapado sin forma de volver al de Xiaomi.
+## Non-goals
+- Widgets, folders, live wallpapers, themes.
 
-## Restricciones
-- Android 14/15 (HyperOS). Para listar apps se usa `<queries>` con la intención
-  `MAIN/LAUNCHER` (no hace falta `QUERY_ALL_PACKAGES`).
-- La app debe declararse como `HOME` para poder ser pantalla de inicio.
-- Se construye en esta máquina: JDK 21, Android SDK en `~/Android/Sdk`
-  (plataformas 35/36), `adb` disponible.
+## Anti-goals
+- The search being slow to appear, or having to tap the field before typing.
+- Getting stuck without a way back to Xiaomi's launcher.
 
-## Enfoques considerados
-1. **Kotlin nativo + Jetpack Compose (elegido).** Arranque rápido, acceso directo a
-   `PackageManager`/`LauncherApps`, y es lo estándar para un lanzador.
-2. Flutter o React Native: añaden un motor pesado que retrasa el arranque de la
-   pantalla de inicio, y las partes propias del lanzador (intención HOME, lista
-   de apps, iconos) serían código nativo igualmente.
-3. Servicio de accesibilidad con zona táctil sobre todo: descartado por chocar con
-   el gesto de inicio y porque HyperOS cierra servicios en segundo plano.
+## Constraints
+- Android 14–16 (HyperOS). Apps are listed through `<queries>` on the `MAIN/LAUNCHER`
+  intent; `QUERY_ALL_PACKAGES` is not needed.
+- Built locally: full JDK 17–21, Android SDK platforms 35/36, `adb`.
 
-## Decisiones del constructor (llamadas mías)
-- Nombre de paquete `com.octavio.buscador`, nombre visible "Buscador".
-- Favoritos: hasta 5, se añaden/quitan con pulsación larga en la lista de búsqueda;
-  se guardan en `SharedPreferences`.
-- La lista de apps se refresca al volver al lanzador y al instalar/desinstalar
-  (escucha de `LauncherApps.Callback`).
-- Atrás o deslizar hacia abajo cierra el panel de búsqueda.
-- Pruebas unitarias para la lógica de filtrado (normalización de tildes, orden).
+## Approaches considered (technology)
+1. **Native Kotlin + Jetpack Compose (chosen).** Fast startup, direct access to
+   `PackageManager`/`LauncherApps`; the standard choice for launcher-like apps.
+2. Flutter or React Native: a heavy engine that slows startup, and the launcher-specific
+   parts (HOME intent, app list, icons) would be native code anyway.
+3. Accessibility service with a touch zone over everything: rejected at first because it
+   clashes with the system's home gesture and HyperOS kills background services.
 
-## Cambio (2026-12-13, tras probar en el móvil): complemento en vez de lanzador
-Octavio quiere seguir usando el lanzador de Xiaomi. En su HyperOS 3 el gesto de
-deslizar hacia arriba en el inicio solo admite "Buscar" (Google, no encuentra apps),
-"Centro de contenido" o "Nada", y la búsqueda global solo puede ser una app del sistema.
-- "Buscador" deja de declararse HOME. Pasa a ser una pantalla de búsqueda flotante
-  (`SearchActivity`) que se abre sobre lo que haya y se cierra al abrir una app o salir.
-- Un servicio de accesibilidad pone una franja invisible de 16 dp en el borde inferior,
-  encima de la barra de 3 botones. Deslizar hacia arriba desde ella (40 dp) abre el
-  buscador, en el inicio o dentro de cualquier app.
-- Los toques que no son deslizamiento se reenvían a lo que hay debajo (`dispatchGesture`),
-  para no perder botones pegados abajo.
-- La franja se oculta con el teclado visible y con la pantalla bloqueada.
-- Favoritos: con la búsqueda vacía salen primero; se marcan con pulsación larga (máx. 5).
-- Limitación aceptada: con navegación por gestos el borde inferior es del sistema.
+## Builder decisions
+- Package `com.octavio.buscador`, visible name "Buscador".
+- Favorites: up to 5, toggled by long-pressing an app in the list, stored in
+  `SharedPreferences`.
+- The app list refreshes when the search opens and on install/uninstall
+  (`LauncherApps.Callback`).
+- Back, or pulling the list down, closes the search panel.
+- Unit tests for the filtering logic (accent normalization, ordering).
 
-## Cambio final (2026-12-13): gesto nativo del lanzador como disparador
-Octavio quiere conservar la navegación por gestos de Android (deslizar desde el borde
-inferior = inicio / recientes) y activar el buscador deslizando hacia arriba a media
-pantalla en el inicio.
-- El lanzador de Xiaomi, con el gesto en "Buscar", lanza `android.search.action.GLOBAL_SEARCH`.
-  Android elige la actividad según el ajuste seguro `search_global_search_activity`.
-- `SearchActivity` declara `GLOBAL_SEARCH`; el ajuste se fija una vez por ADB. Probado en
-  Redmi Note 13 Pro+ (HyperOS 3, Android 16): el gesto abre el buscador y los gestos de
-  navegación siguen intactos.
-- Se eliminan la franja inferior y el servicio de accesibilidad (sustituyen a la sección
-  anterior "complemento en vez de lanzador").
-- Solo funciona desde la pantalla de inicio: dentro de las apps deslizar hacia arriba es scroll.
-- Licencia MIT.
+## Version 1 (history): a full home-screen launcher
+"Buscador" was declared as a `HOME` activity with a clean home screen (clock, date,
+favorites). Swiping up anywhere on it opened the search panel.
+**Replaced because** the user wanted to keep Xiaomi's launcher and the rest of the phone
+unchanged.
+
+## Version 2 (history): an add-on with a bottom edge strip
+Xiaomi's launcher stays. On HyperOS 3 its home-screen swipe-up only offers "Search"
+(Google, which does not find apps), "Content center" or "Nothing". The global search was
+believed to be limited to system apps.
+- An accessibility service placed an invisible 16 dp strip at the bottom edge, just above
+  the 3-button navigation bar. Swiping up 40 dp from it opened the search from anywhere.
+- Taps on the strip were replayed to the app underneath with `dispatchGesture`.
+- The strip hid while the keyboard was visible and while the screen was locked.
+
+**Replaced because** the user wanted Android's gesture navigation (bottom-edge swipe =
+home / recents). That edge belongs to the system, and an accessibility service was a heavy
+requirement.
+
+## Final design: the launcher's native gesture as the trigger
+The user keeps Android's gesture navigation and opens the search by swiping up from the
+**middle** of the home screen.
+- Xiaomi's launcher, with its swipe-up gesture set to "Search", fires
+  `android.search.action.GLOBAL_SEARCH`.
+- Android picks the handler through `SearchManager.getGlobalSearchActivity()`, which first
+  reads the secure setting `search_global_search_activity`. Any *installed* component that
+  handles `GLOBAL_SEARCH` is accepted there, not only system apps.
+- `SearchActivity` declares `GLOBAL_SEARCH`, and the setting is set once over ADB.
+  - Verified on a Redmi Note 13 Pro+ (HyperOS 3, Android 16): the gesture opens Buscador.
+  - Navigation gestures are untouched.
+- The edge strip and the accessibility service were removed. The app declares no
+  permissions.
+- It works from the home screen only: inside apps, swiping up is scrolling.
+- UI strings are in English, with a Spanish translation (`values-es`).
+- License: MIT.

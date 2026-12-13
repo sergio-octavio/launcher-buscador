@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Buscador declares no permissions at all: no internet, no accessibility service,
+    no overlay and no QUERY_ALL_PACKAGES.
+-->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Solo las apps que aparecen en el lanzador; no hace falta QUERY_ALL_PACKAGES. -->
+    <!--
+        Package visibility (Android 11+): we only need to see apps that have a launcher icon,
+        which is exactly what this query grants. Enough for LauncherApps.getActivityList().
+    -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -13,7 +20,13 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.Buscador">
 
-        <!-- Buscador flotante: se abre con el gesto "Buscar" del lanzador (búsqueda global) o desde su icono. -->
+        <!--
+            The floating search screen.
+            - singleTask + empty taskAffinity: it runs in its own task, so it never drags
+              another app's task to the front, and a second gesture reuses the same instance.
+            - excludeFromRecents: it is a transient overlay, not something to switch back to.
+            - adjustResize: the list shrinks above the keyboard instead of being covered by it.
+        -->
         <activity
             android:name=".SearchActivity"
             android:exported="true"
@@ -21,11 +34,19 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:windowSoftInputMode="adjustResize">
+
+            <!-- Regular launcher icon, so it can also be opened by tapping it. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Puede hacer de "búsqueda global" (lo que abre el lanzador al deslizar hacia arriba). -->
+
+            <!--
+                Lets this activity act as the system's "global search". Launchers fire this
+                action for their search gesture (Xiaomi: swipe up on the home screen with the
+                "Search" option). Android routes it here once the secure setting
+                search_global_search_activity is set to this component (done once via ADB).
+            -->
             <intent-filter>
                 <action android:name="android.search.action.GLOBAL_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />

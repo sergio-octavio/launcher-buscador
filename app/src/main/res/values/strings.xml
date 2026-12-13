@@ -1,4 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Default (English) UI strings. Spanish translations live in values-es/strings.xml;
+    Android picks the file that matches the device language.
+-->
 <resources>
+    <!-- App name shown under the icon. "Buscador" is Spanish for "searcher"; it is a proper name. -->
     <string name="app_name">Buscador</string>
+
+    <!-- Placeholder inside the search field. -->
+    <string name="search_hint">Search apps</string>
+
+    <!-- Shown when no installed app matches the query. -->
+    <string name="no_results">No results</string>
+
+    <!-- Accessibility labels (read by TalkBack) for tapping and long-pressing an app row. -->
+    <string name="action_open">Open</string>
+    <string name="action_add_favorite">Add to favorites</string>
+    <string name="action_remove_favorite">Remove from favorites</string>
+
+    <!-- Toast when an app cannot be started, e.g. it was just uninstalled. %1$s = app name. -->
+    <string name="could_not_open">Couldn\'t open %1$s</string>
+
+    <!-- Toast when adding a favorite while the list is full. %1$d = the limit (5). -->
+    <string name="max_favorites">You can have up to %1$d favorites</string>
 </resources>

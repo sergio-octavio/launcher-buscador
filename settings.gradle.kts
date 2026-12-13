@@ -1,3 +1,5 @@
+// Gradle settings: where plugins and libraries are downloaded from, and which modules exist.
+
 pluginManagement {
     repositories {
         google()
@@ -13,4 +15,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Buscador"
+
+// Single-module project: everything lives in :app.
 include(":app")

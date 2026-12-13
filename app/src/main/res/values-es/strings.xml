@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish translations of values/strings.xml. See that file for what each string is for. -->
+<resources>
+    <string name="app_name">Buscador</string>
+    <string name="search_hint">Buscar apps</string>
+    <string name="no_results">Sin resultados</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_add_favorite">Añadir a favoritos</string>
+    <string name="action_remove_favorite">Quitar de favoritos</string>
+    <string name="could_not_open">No se pudo abrir %1$s</string>
+    <string name="max_favorites">Máximo %1$d favoritos</string>
+</resources>

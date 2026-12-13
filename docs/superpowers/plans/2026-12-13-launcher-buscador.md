@@ -1,50 +1,58 @@
 # Launcher "Buscador" Implementation Plan
 
+> **Historical document.** This is the plan for **version 1**: a full home-screen launcher.
+> It was implemented and then replaced by the current design, where the app acts as the
+> system's global search. See the "Final design" section of
+> `docs/superpowers/specs/2026-12-13-launcher-buscador-design.md`. The search and favorites
+> logic (Tasks 1–2) carried over unchanged. The launcher screen (Task 3) did not.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Un lanzador Android mínimo donde deslizar hacia arriba en la pantalla de inicio abre un buscador de apps instaladas con el teclado ya abierto.
+**Goal:** A minimal Android launcher where swiping up on the home screen opens a search over the installed apps with the keyboard already open.
 
-**Architecture:** Una sola app Kotlin con una `MainActivity` declarada como HOME. La lógica pura (filtrado y favoritos) vive en archivos sin dependencias de Android y se prueba con JUnit en la JVM. La UI es Jetpack Compose: pantalla de inicio + panel de búsqueda que sube con un gesto vertical.
+**Architecture:**
+- A single Kotlin app with a `MainActivity` declared as HOME.
+- The pure logic (filtering and favorites) lives in files with no Android dependencies and is tested with JUnit on the JVM.
+- The UI is Jetpack Compose: a home screen plus a search panel that slides up with a vertical gesture.
 
-**Tech Stack:** Kotlin 2.2.20, AGP 8.13.0, Gradle 8.14.3 (en caché en `~/.gradle/wrapper/dists/gradle-8.14.3-all`), Jetpack Compose (BOM), JUnit 4.
+**Tech Stack:** Kotlin 2.2.20, AGP 8.13.0, Gradle 8.14.3, Jetpack Compose (BOM), JUnit 4.
 
 **Spec:** `docs/superpowers/specs/2026-12-13-launcher-buscador-design.md`
 
 ## Global Constraints
 
-- Paquete `com.octavio.buscador`, nombre visible "Buscador".
-- `compileSdk = 36`, `targetSdk = 35`, `minSdk = 29`. SDK en `~/Android/Sdk` (`local.properties`: `sdk.dir=/home/octavio/Android/Sdk`).
-- Listar apps con `LauncherApps` + `<queries>` sobre `MAIN/LAUNCHER`; nunca `QUERY_ALL_PACKAGES`.
-- Favoritos: máximo 5, guardados en `SharedPreferences` (`"buscador"`, clave `"favorites"`).
-- Búsqueda sin distinguir mayúsculas ni tildes; Enter abre la app solo si queda exactamente una.
-- Textos de la UI en español.
+- Package `com.octavio.buscador`, visible name "Buscador".
+- `compileSdk = 36`, `targetSdk = 35`, `minSdk = 29`. SDK path in `local.properties` (`sdk.dir=...`).
+- List apps with `LauncherApps` + `<queries>` on `MAIN/LAUNCHER`; never `QUERY_ALL_PACKAGES`.
+- Favorites: at most 5, stored in `SharedPreferences` (`"buscador"`, key `"favorites"`).
+- Search ignores case and accents; Enter opens the app only when exactly one is left.
 
 ## Review Focus
 
-1. Consulta con mayúsculas, tildes o espacios alrededor (`"  CAMARA "`) → encuentra "Cámara" (test en Task 1).
-2. Consulta sin resultados → se muestra "Sin resultados" y Enter no hace nada (tests en Task 1 + comprobación manual en Task 4).
-3. App favorita desinstalada → desaparece de la pantalla de inicio sin errores (test en Task 2).
-4. Pulsar Inicio con el panel abierto → el panel se cierra y la consulta se vacía (Task 3, `onNewIntent`; comprobación manual en Task 4).
-5. Dos apps con el mismo nombre visible → aparecen las dos, distinguidas por componente (test en Task 1).
+1. Query with uppercase, accents or surrounding spaces (`"  CAMARA "`) → finds "Cámara" (test in Task 1).
+2. Query with no results → "No results" is shown and Enter does nothing (tests in Task 1 + manual check in Task 4).
+3. Uninstalled favorite app → disappears from the home screen without errors (test in Task 2).
+4. Pressing Home with the panel open → the panel closes and the query is cleared (Task 3, `onNewIntent`; manual check in Task 4).
+5. Two apps with the same visible label → both appear, told apart by component (test in Task 1).
 
 ---
 
-### Task 1: Proyecto Gradle + lógica de búsqueda
+### Task 1: Gradle project + search logic
 
 **Files:**
-- Create: `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `local.properties`, `.gitignore`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml` (solo `<application>` vacío por ahora)
+- Create: `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `local.properties`, `.gitignore`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml` (empty `<application>` for now)
 - Create: `app/src/main/java/com/octavio/buscador/AppSearch.kt`
 - Test: `app/src/test/java/com/octavio/buscador/AppSearchTest.kt`
 
 **Interfaces:**
 - Produces:
   - `data class AppEntry(val label: String, val packageName: String, val activityName: String) { val key: String get() = "$packageName/$activityName" }`
-  - `fun normalize(text: String): String` (minúsculas, sin diacríticos vía `java.text.Normalizer` NFD + quitar `\p{Mn}`, `trim`)
+  - `fun normalize(text: String): String` (lowercase, no diacritics via `java.text.Normalizer` NFD + strip `\p{Mn}`, `trim`)
   - `fun filterApps(apps: List<AppEntry>, query: String): List<AppEntry>`
 
-- [ ] **Step 1: Inicializar git y el wrapper.** `git init` en `launcher-buscador/`; generar wrapper con `~/.gradle/wrapper/dists/gradle-8.14.3-all/*/gradle-8.14.3/bin/gradle wrapper --gradle-version 8.14.3` tras crear `settings.gradle.kts`. Plugins: `com.android.application` 8.13.0, `org.jetbrains.kotlin.android` 2.2.20, `org.jetbrains.kotlin.plugin.compose` 2.2.20.
+- [ ] **Step 1: Initialize git and the wrapper.** `git init`; generate the wrapper with `gradle wrapper --gradle-version 8.14.3` after creating `settings.gradle.kts`. Plugins: `com.android.application` 8.13.0, `org.jetbrains.kotlin.android` 2.2.20, `org.jetbrains.kotlin.plugin.compose` 2.2.20.
 
-- [ ] **Step 2: Escribir los tests que fallan** en `AppSearchTest.kt`:
+- [ ] **Step 2: Write the failing tests** in `AppSearchTest.kt`:
 
 ```kotlin
 private val camara = AppEntry("Cámara", "com.android.camera", "Camera")
@@ -60,23 +68,30 @@ private val all = listOf(notas, gcam, calc, camara, notas2)
 @Test fun ignoresCaseAccentsAndSurroundingSpaces() =
     assertEquals(listOf(camara, gcam), filterApps(all, "  CAMARA "))
 @Test fun prefixMatchesBeforeWordStartBeforeContains() =
-    assertEquals(listOf(camara, gcam), filterApps(all, "cam"))   // "Cámara" empieza; "Google Cámara" palabra
+    assertEquals(listOf(camara, gcam), filterApps(all, "cam"))   // "Cámara" starts; "Google Cámara" word
 @Test fun noMatchesReturnsEmpty() = assertEquals(emptyList<AppEntry>(), filterApps(all, "zzz"))
 @Test fun sameLabelAppsAreBothKept() = assertEquals(2, filterApps(all, "notas").size)
 @Test fun distinctKeysForSameLabel() = assertNotEquals(notas.key, notas2.key)
 ```
 
-- [ ] **Step 3: Ejecutar y ver que falla.** `./gradlew :app:testDebugUnitTest` → FAIL (referencias sin resolver a `filterApps`/`AppEntry`).
+- [ ] **Step 3: Run and watch it fail.** `./gradlew :app:testDebugUnitTest` → FAIL (unresolved `filterApps`/`AppEntry`).
 
-- [ ] **Step 4: Implementar `AppSearch.kt`.** Orden: rango 0 si el label normalizado empieza por la consulta, 1 si alguna palabra empieza por ella, 2 si la contiene; descartar el resto. Dentro de cada rango, orden por `normalize(label)` y luego por `key`. Consulta vacía tras normalizar → todas, ordenadas igual.
+- [ ] **Step 4: Implement `AppSearch.kt`.**
+  - Ranking:
+    - rank 0 if the normalized label starts with the query;
+    - rank 1 if any word starts with it;
+    - rank 2 if it contains it;
+    - drop the rest.
+  - Within a rank, sort by `normalize(label)`, then by `key`.
+  - An empty query after normalizing returns every app, sorted the same way.
 
-- [ ] **Step 5: Ejecutar** `./gradlew :app:testDebugUnitTest` → PASS (6 tests).
+- [ ] **Step 5: Run** `./gradlew :app:testDebugUnitTest` → PASS (6 tests).
 
-- [ ] **Step 6: Commit** `git add -A && git commit -m "Proyecto base y lógica de búsqueda de apps"`
+- [ ] **Step 6: Commit** `git add -A && git commit -m "Base project and app search logic"`
 
 ---
 
-### Task 2: Favoritos
+### Task 2: Favorites
 
 **Files:**
 - Create: `app/src/main/java/com/octavio/buscador/Favorites.kt`
@@ -86,11 +101,11 @@ private val all = listOf(notas, gcam, calc, camara, notas2)
 - Consumes: `AppEntry.key`
 - Produces:
   - `const val MAX_FAVORITES = 5`
-  - `fun toggleFavorite(current: List<String>, key: String): List<String>` (quita si está; si no, añade al final solo si `size < MAX_FAVORITES`)
-  - `fun resolveFavorites(keys: List<String>, installed: List<AppEntry>): List<AppEntry>` (en el orden de `keys`, omitiendo las no instaladas)
-  - `class FavoritesStore(context: Context) { fun load(): List<String>; fun save(keys: List<String>) }` (prefs `"buscador"`, clave `"favorites"`, guardado como cadena separada por `\n`)
+  - `fun toggleFavorite(current: List<String>, key: String): List<String>` (removes if present; otherwise appends only if `size < MAX_FAVORITES`)
+  - `fun resolveFavorites(keys: List<String>, installed: List<AppEntry>): List<AppEntry>` (in `keys` order, skipping apps that are not installed)
+  - `class FavoritesStore(context: Context) { fun load(): List<String>; fun save(keys: List<String>) }` (prefs `"buscador"`, key `"favorites"`, stored as a `\n`-separated string)
 
-- [ ] **Step 1: Tests que fallan:**
+- [ ] **Step 1: Failing tests:**
 
 ```kotlin
 @Test fun addsWhenAbsent() = assertEquals(listOf("a", "b"), toggleFavorite(listOf("a"), "b"))
@@ -103,14 +118,14 @@ private val all = listOf(notas, gcam, calc, camara, notas2)
 }
 ```
 
-- [ ] **Step 2: Ejecutar** `./gradlew :app:testDebugUnitTest` → FAIL (símbolos sin resolver).
-- [ ] **Step 3: Implementar `Favorites.kt`** con las firmas de arriba.
-- [ ] **Step 4: Ejecutar** `./gradlew :app:testDebugUnitTest` → PASS (10 tests).
-- [ ] **Step 5: Commit** `git add -A && git commit -m "Favoritos"`
+- [ ] **Step 2: Run** `./gradlew :app:testDebugUnitTest` → FAIL (unresolved symbols).
+- [ ] **Step 3: Implement `Favorites.kt`** with the signatures above.
+- [ ] **Step 4: Run** `./gradlew :app:testDebugUnitTest` → PASS (10 tests).
+- [ ] **Step 5: Commit** `git add -A && git commit -m "Favorites"`
 
 ---
 
-### Task 3: Lanzador (actividad HOME, lista de apps y UI)
+### Task 3: Launcher (HOME activity, app list and UI)
 
 **Files:**
 - Modify: `app/src/main/AndroidManifest.xml`
@@ -122,36 +137,57 @@ private val all = listOf(notas, gcam, calc, camara, notas2)
 **Interfaces:**
 - Consumes: `AppEntry`, `filterApps`, `toggleFavorite`, `resolveFavorites`, `FavoritesStore`, `MAX_FAVORITES`
 - Produces:
-  - `class AppRepository(context: Context) { val apps: StateFlow<List<AppEntry>>; fun refresh(); fun icon(entry: AppEntry): ImageBitmap; fun launch(entry: AppEntry); fun close() }` — usa `LauncherApps.getActivityList(null, Process.myUserHandle())`, se registra con `LauncherApps.Callback` (cualquier cambio → `refresh()`), iconos en caché por `key`, `launch` con `LauncherApps.startMainActivity`.
+  - `class AppRepository(context: Context) { val apps: StateFlow<List<AppEntry>>; fun refresh(); fun icon(entry: AppEntry): ImageBitmap; fun launch(entry: AppEntry); fun close() }`
+    - Uses `LauncherApps.getActivityList(null, Process.myUserHandle())`.
+    - Registers a `LauncherApps.Callback`; any change triggers `refresh()`.
+    - Caches icons by `key`.
+    - `launch` goes through `LauncherApps.startMainActivity`.
   - `@Composable fun HomeScreen(favorites: List<AppEntry>, icon: (AppEntry) -> ImageBitmap, onOpen: (AppEntry) -> Unit, onSwipeUp: () -> Unit)`
   - `@Composable fun SearchPanel(query: String, onQueryChange: (String) -> Unit, results: List<AppEntry>, favoriteKeys: Set<String>, icon: (AppEntry) -> ImageBitmap, onOpen: (AppEntry) -> Unit, onToggleFavorite: (AppEntry) -> Unit, onClose: () -> Unit)`
 
-- [ ] **Step 1: Manifest.** `<queries><intent><action MAIN/><category LAUNCHER/></intent></queries>`; `MainActivity` con `launchMode="singleTask"`, `stateNotNeeded="true"`, `excludeFromRecents="true"`, `windowSoftInputMode="adjustResize"`, filtros `MAIN` + `HOME` + `DEFAULT` + `LAUNCHER`. Tema sin barra de acción, fondo de pantalla del sistema visible (`android:windowShowWallpaper="true"`, fondo translúcido).
+- [ ] **Step 1: Manifest.**
+  - `<queries><intent><action MAIN/><category LAUNCHER/></intent></queries>`.
+  - `MainActivity` with `launchMode="singleTask"`, `stateNotNeeded="true"`, `excludeFromRecents="true"`, `windowSoftInputMode="adjustResize"`.
+  - Filters `MAIN` + `HOME` + `DEFAULT` + `LAUNCHER`.
+  - Theme without an action bar, with the system wallpaper visible (`android:windowShowWallpaper="true"`, translucent background).
 
-- [ ] **Step 2: `AppRepository`** según la firma; excluir la propia app de la lista.
+- [ ] **Step 2: `AppRepository`** per the signature; exclude the app itself from the list.
 
-- [ ] **Step 3: `HomeScreen`.** Hora y fecha grandes arriba (formato local, se actualiza cada minuto), favoritos en columna abajo. Gesto: `detectVerticalDragGestures`; si el arrastre acumulado hacia arriba supera 80 dp → `onSwipeUp()`. Si no hay favoritos, texto "Desliza hacia arriba para buscar".
+- [ ] **Step 3: `HomeScreen`.**
+  - Large time and date at the top, in the local format, updated every minute.
+  - Favorites in a column at the bottom.
+  - Gesture: `detectVerticalDragGestures`; once the accumulated upward drag exceeds 80 dp, call `onSwipeUp()`.
+  - With no favorites, show "Swipe up to search".
 
-- [ ] **Step 4: `SearchPanel`.** Campo de texto arriba con `FocusRequester` que pide foco y muestra teclado al aparecer (`LaunchedEffect(Unit)`), `ImeAction.Go`: si `results.size == 1` → `onOpen(results[0])`, si no, nada. Lista `LazyColumn` (icono + nombre); toque → abrir; pulsación larga → `onToggleFavorite` (marca ★ en favoritos). Lista vacía → "Sin resultados". Arrastrar hacia abajo desde la parte superior de la lista o `BackHandler` → `onClose()`.
+- [ ] **Step 4: `SearchPanel`.**
+  - Text field at the top with a `FocusRequester`. It takes focus and shows the keyboard when the panel appears (`LaunchedEffect(Unit)`).
+  - `ImeAction.Go`: if `results.size == 1`, call `onOpen(results[0])`; otherwise do nothing.
+  - `LazyColumn` list with icon and name. Tap opens the app; long press calls `onToggleFavorite` (★ on favorites).
+  - Empty list shows "No results".
+  - Pulling down from the top of the list, or `BackHandler`, calls `onClose()`.
 
-- [ ] **Step 5: `MainActivity`.** Estado: `searchOpen`, `query`. El panel entra con `AnimatedVisibility(slideInVertically { it })`. Abrir una app → cerrar panel y vaciar consulta. `onNewIntent` (Inicio pulsado con el lanzador delante) → cerrar panel y vaciar consulta. `onResume` → `repository.refresh()`. `onDestroy` → `repository.close()`.
+- [ ] **Step 5: `MainActivity`.**
+  - State: `searchOpen`, `query`. The panel enters with `AnimatedVisibility(slideInVertically { it })`.
+  - Opening an app closes the panel and clears the query.
+  - `onNewIntent` (Home pressed while the launcher is in front) closes the panel and clears the query.
+  - `onResume` calls `repository.refresh()`; `onDestroy` calls `repository.close()`.
 
-- [ ] **Step 6: Compilar.** `./gradlew :app:assembleDebug :app:testDebugUnitTest` → BUILD SUCCESSFUL, APK en `app/build/outputs/apk/debug/app-debug.apk`.
+- [ ] **Step 6: Build.** `./gradlew :app:assembleDebug :app:testDebugUnitTest` → BUILD SUCCESSFUL, APK at `app/build/outputs/apk/debug/app-debug.apk`.
 
-- [ ] **Step 7: Commit** `git add -A && git commit -m "Lanzador con pantalla de inicio y panel de búsqueda"`
+- [ ] **Step 7: Commit** `git add -A && git commit -m "Launcher with home screen and search panel"`
 
 ---
 
-### Task 4: Instalar en el móvil y comprobar
+### Task 4: Install on the phone and check
 
-- [ ] **Step 1:** Octavio activa *Opciones de desarrollador → Depuración USB* (y en Xiaomi *Instalar vía USB*), conecta el móvil; `adb devices` lista el dispositivo.
+- [ ] **Step 1:** Enable *Developer options → USB debugging* (and *Install via USB* on Xiaomi), connect the phone; `adb devices` lists it.
 - [ ] **Step 2:** `adb install -r app/build/outputs/apk/debug/app-debug.apk` → `Success`.
-- [ ] **Step 3:** En el móvil, *Ajustes → Aplicaciones → Aplicaciones predeterminadas → Pantalla de inicio → Buscador*.
-- [ ] **Step 4: Comprobación manual** (anotar resultado de cada una):
-  - Deslizar hacia arriba abre el panel con el teclado ya visible.
-  - Escribir "camara" muestra "Cámara"; Enter la abre si es la única.
-  - "zzz" muestra "Sin resultados"; Enter no hace nada.
-  - Pulsación larga añade/quita favorito; aparece en la pantalla de inicio; el sexto no se añade.
-  - Desinstalar una app favorita la quita de la pantalla de inicio.
-  - Atrás y pulsar Inicio cierran el panel y vacían la consulta.
-  - Volver al lanzador de Xiaomi desde Ajustes funciona.
+- [ ] **Step 3:** On the phone, *Settings → Apps → Default apps → Home screen → Buscador*.
+- [ ] **Step 4: Manual check** (record the result of each):
+  - Swiping up opens the panel with the keyboard already visible.
+  - Typing "camara" shows "Cámara"; Enter opens it when it is the only result.
+  - "zzz" shows "No results"; Enter does nothing.
+  - Long press adds/removes a favorite; it shows on the home screen; a sixth one is not added.
+  - Uninstalling a favorite app removes it from the home screen.
+  - Back and Home close the panel and clear the query.
+  - Switching back to Xiaomi's launcher from Settings works.

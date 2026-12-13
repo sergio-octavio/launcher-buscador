@@ -1,381 +1,397 @@
 # Buscador 🔎
 
-**Desliza hacia arriba en la pantalla de inicio y busca entre tus apps instaladas al instante.**
+**Swipe up on your home screen and instantly search the apps installed on your phone.**
 
-Buscador es una app Android pequeña y sin conexión a internet que sustituye la "búsqueda global" del sistema por un buscador de **apps instaladas**. En lanzadores como el de Xiaomi (HyperOS / MIUI), el gesto nativo de *deslizar hacia arriba en la pantalla de inicio* abre la búsqueda global. Con Buscador, ese mismo gesto abre una lista de tus apps con el teclado ya abierto. Escribes tres letras y la abres.
+Buscador (Spanish for *"searcher"*) is a small, offline Android app that replaces the system's **global search** with a search over your **installed apps**.
 
-No sustituye tu lanzador ni usa servicios de accesibilidad. Tampoco toca los gestos de navegación de Android: deslizar desde el borde inferior sigue llevándote a inicio y a las apps recientes.
+On launchers such as Xiaomi's (HyperOS / MIUI), the native *swipe up on the home screen* gesture opens the global search. With Buscador installed, that same gesture opens a list of your apps with the keyboard already up: type three letters and tap.
 
----
-
-## Índice
-
-1. [Qué hace](#qué-hace)
-2. [Por qué existe](#por-qué-existe)
-3. [Cómo funciona por dentro](#cómo-funciona-por-dentro)
-4. [Requisitos](#requisitos)
-5. [Instalación paso a paso](#instalación-paso-a-paso)
-6. [Uso](#uso)
-7. [Compilar desde el código fuente](#compilar-desde-el-código-fuente)
-8. [Estructura del proyecto](#estructura-del-proyecto)
-9. [Pruebas](#pruebas)
-10. [Privacidad y permisos](#privacidad-y-permisos)
-11. [Compatibilidad](#compatibilidad)
-12. [Desinstalar y volver a como estaba](#desinstalar-y-volver-a-como-estaba)
-13. [Solución de problemas](#solución-de-problemas)
-14. [Limitaciones conocidas](#limitaciones-conocidas)
-15. [Proyectos parecidos](#proyectos-parecidos)
-16. [Licencia](#licencia)
+It does **not** replace your launcher, uses **no** accessibility service and needs **no** permissions. It also leaves Android's navigation gestures alone: swiping up from the very bottom edge still takes you home or to recent apps.
 
 ---
 
-## Qué hace
+## Table of contents
 
-| Acción | Resultado |
+1. [What it does](#what-it-does)
+2. [Why it exists](#why-it-exists)
+3. [How it works](#how-it-works)
+4. [Requirements](#requirements)
+5. [Step-by-step installation](#step-by-step-installation)
+6. [Usage](#usage)
+7. [Building from source](#building-from-source)
+8. [Project structure](#project-structure)
+9. [Tests](#tests)
+10. [Privacy and permissions](#privacy-and-permissions)
+11. [Compatibility](#compatibility)
+12. [Uninstalling and restoring the original behavior](#uninstalling-and-restoring-the-original-behavior)
+13. [Troubleshooting](#troubleshooting)
+14. [Known limitations](#known-limitations)
+15. [Similar projects](#similar-projects)
+16. [License](#license)
+
+---
+
+## What it does
+
+| Action | Result |
 |---|---|
-| Deslizar hacia arriba **a media pantalla** en la pantalla de inicio | Se abre el buscador encima, con el teclado listo para escribir |
-| Escribir parte del nombre (`tradu`, `camara`, `WHATS`…) | La lista se filtra al momento, sin distinguir **mayúsculas ni tildes** |
-| Tocar una app de la lista | Se abre la app y el buscador se cierra |
-| Pulsar **Intro / →** en el teclado con un solo resultado | Se abre esa app directamente |
-| Mantener pulsada una app | La marca o desmarca como **favorita ★** (máximo 5) |
-| Abrir el buscador sin escribir nada | Salen primero tus favoritas y después todas las apps en orden alfabético |
-| Pulsar **Atrás**, tirar de la lista hacia abajo o salir a otra app | El buscador se cierra |
-| Deslizar desde el **borde inferior** (gestos de Android) | Sigue funcionando como siempre: inicio / apps recientes |
+| Swipe up **from the middle of the screen** on the home screen | The search panel opens on top, keyboard ready |
+| Type part of a name (`tradu`, `camara`, `WHATS`…) | The list filters instantly, ignoring **case and accents** |
+| Tap an app in the list | The app opens and the search closes |
+| Press **Enter / →** on the keyboard when only one result is left | That app opens directly |
+| Long-press an app | Marks or unmarks it as a **favorite ★** (up to 5) |
+| Open the search without typing | Favorites first, then every app in alphabetical order |
+| Press **Back**, pull the list down, or leave to another app | The search closes |
+| Swipe up from the **bottom edge** (Android navigation gestures) | Unchanged: home / recent apps |
 
-Más detalles del buscador:
+More about how results behave:
 
-- **Orden de los resultados.** Primero las apps cuyo nombre *empieza* por lo que escribes, luego las que tienen una *palabra* que empieza por ello y al final las que simplemente lo *contienen*. Por ejemplo, con `cam` sale "Cámara" antes que "Google Cámara".
-- **Siempre al día.** La lista se actualiza sola cuando instalas, actualizas o desinstalas una app.
-- **Favoritos fantasma.** Si desinstalas una app favorita, desaparece de la lista y deja libre su hueco.
-- **Sin resultados.** Si no hay coincidencias se muestra "Sin resultados" e Intro no hace nada.
+- **Ranking.** Apps whose name *starts with* your text come first, then apps with a *word* that starts with it, and finally apps that merely *contain* it. For example, `cam` shows "Camera" before "Google Camera".
+- **Always up to date.** The list refreshes by itself when you install, update or remove an app.
+- **Removed favorites.** If a favorite app is uninstalled, it disappears and frees its slot.
+- **No matches.** "No results" is shown and Enter does nothing.
+- **Language.** The interface is in English, with a Spanish translation used automatically on Spanish-language phones.
 
 ---
 
-## Por qué existe
+## Why it exists
 
-En muchos móviles Xiaomi con HyperOS, el lanzador permite elegir qué pasa al deslizar hacia arriba en la pantalla de inicio. Las únicas opciones son:
+On many Xiaomi phones running HyperOS, the launcher lets you choose what *swipe up on the home screen* does, but the only options are:
 
-- **Buscar**: abre la búsqueda global del sistema, que en la práctica es la búsqueda web de Google y **no muestra tus apps instaladas**.
-- **Centro de contenido.**
-- **Nada.**
+- **Search**: opens the system global search, which in practice is Google's **web** search. It does **not** show your installed apps.
+- **Content center.**
+- **Nothing.**
 
-No hay opción para "buscar mis apps", y el modo con cajón de aplicaciones no siempre está disponible. Las alternativas habituales tienen pegas:
+There is no "search my apps" option, and the app-drawer mode is not always available. The usual alternatives all have drawbacks:
 
-| Alternativa | Problema |
+| Alternative | Problem |
 |---|---|
-| Cambiar de lanzador (Nova, Niagara, Kvaesitso…) | Pierdes el lanzador de Xiaomi y HyperOS puede limitar los gestos de navegación con lanzadores de terceros |
-| Apps con franjas o paneles laterales (servicio de accesibilidad) | Ocupan un trozo de pantalla, piden permisos delicados y chocan con los gestos del sistema |
-| Gesto en mitad de cualquier app | Imposible sin interceptar todos los toques: deslizar hacia arriba dentro de una app es hacer *scroll* |
+| Switch to another launcher (Nova, Niagara, Kvaesitso…) | You lose the Xiaomi launcher, and HyperOS may restrict navigation gestures with third-party launchers |
+| Edge-bar / side-panel apps (accessibility service) | They occupy part of the screen, require sensitive permissions and clash with system gestures |
+| A gesture inside any app | Impossible without intercepting every touch: swiping up inside an app *is* scrolling |
 
-Buscador aprovecha que **el gesto nativo "Buscar" del lanzador pide al sistema "abre la búsqueda global"**. Android tiene un ajuste para elegir qué app hace ese papel. Basta con decirle que sea Buscador.
+Buscador relies on one fact: **the launcher's native "Search" gesture asks the system to "open global search"**, and Android has a setting that chooses which app handles that. Buscador just becomes that app.
 
 ---
 
-## Cómo funciona por dentro
+## How it works
 
 ```
- Tú deslizas hacia arriba            Lanzador de Xiaomi
- a media pantalla en el inicio  ───▶ (ajuste "Buscar")
-                                          │
-                                          │  Intent android.search.action.GLOBAL_SEARCH
-                                          ▼
-                                 Android (SearchManager)
-                                 ¿Quién es la búsqueda global?
-                                 → lee el ajuste seguro
-                                   search_global_search_activity
-                                          │
-                                          ▼
-                              Buscador · SearchActivity
-                              (ventana transparente encima del inicio)
-                                          │
-                     LauncherApps ◀───────┤ lista de apps + iconos
-                                          │
-                                          ▼
-                          Tocas una app → LauncherApps.startMainActivity
+ You swipe up from the                  Xiaomi launcher
+ middle of the home screen   ───────▶   (gesture set to "Search")
+                                              │
+                                              │  Intent: android.search.action.GLOBAL_SEARCH
+                                              ▼
+                                     Android (SearchManager)
+                                     "Who handles global search?"
+                                     → reads the secure setting
+                                       search_global_search_activity
+                                              │
+                                              ▼
+                                  Buscador · SearchActivity
+                                  (translucent window over the home screen)
+                                              │
+                         LauncherApps ◀───────┤  app list + icons
+                                              │
+                                              ▼
+                        You tap an app → LauncherApps.startMainActivity
 ```
 
-Paso a paso:
+Step by step:
 
-1. **El gesto lo detecta el lanzador**, no Buscador. Por eso no hace falta ningún permiso especial ni ninguna capa invisible sobre la pantalla.
-2. **El lanzador lanza el intent `android.search.action.GLOBAL_SEARCH`.** Android decide qué actividad lo atiende con `SearchManager.getGlobalSearchActivity()`, que mira primero el ajuste seguro `search_global_search_activity`.
-3. **Buscador declara que sabe atender `GLOBAL_SEARCH`** (en `AndroidManifest.xml`). Si el ajuste apunta a `com.octavio.buscador/com.octavio.buscador.SearchActivity`, Android abre Buscador en lugar de Google.
-4. **Ese ajuste solo se puede cambiar por ADB** (desde un ordenador, una única vez). Se mantiene tras reiniciar. Si desinstalas Buscador, Android vuelve automáticamente a la búsqueda por defecto.
-5. **La lista de apps sale de `LauncherApps`** (la misma API que usan los lanzadores). Gracias a una consulta `<queries>` limitada a apps con icono, **no necesita el permiso `QUERY_ALL_PACKAGES`**.
-6. **La búsqueda es local y pura.** Los nombres se normalizan (minúsculas + Unicode NFD + quitar diacríticos) y se ordenan por relevancia. Esta lógica no depende de Android y está cubierta por pruebas unitarias.
+1. **The launcher detects the gesture**, not Buscador. That is why no special permission or invisible overlay is needed.
+2. **The launcher fires the `android.search.action.GLOBAL_SEARCH` intent.** Android picks the activity that handles it through `SearchManager.getGlobalSearchActivity()`. That method first looks at the secure setting `search_global_search_activity`.
+3. **Buscador declares that it can handle `GLOBAL_SEARCH`** (in `AndroidManifest.xml`). When the setting points to `com.octavio.buscador/com.octavio.buscador.SearchActivity`, Android opens Buscador instead of Google.
+4. **That setting can only be changed over ADB** (from a computer, once).
+   - It survives reboots.
+   - If you uninstall Buscador, Android automatically falls back to the default search, because the setting is only honored while the target app is installed.
+5. **The app list comes from `LauncherApps`**, the same API launchers use. A `<queries>` element limited to apps with a launcher icon means it **does not need the `QUERY_ALL_PACKAGES` permission**.
+6. **Search is local and pure.**
+   - Names are normalized: lowercase, Unicode NFD decomposition and removal of accents.
+   - They are then ranked by relevance.
+   - This logic has no Android dependencies and is covered by unit tests.
 
 ---
 
-## Requisitos
+## Requirements
 
-| Requisito | Detalle |
+| Requirement | Details |
 |---|---|
-| Android | 10 o superior (`minSdk 29`) |
-| Lanzador | Uno cuyo gesto de deslizar hacia arriba abra la **búsqueda global**. Probado con el lanzador de Xiaomi (HyperOS) |
-| Ordenador | Linux, macOS o Windows con [ADB (Android Platform Tools)](https://developer.android.com/tools/releases/platform-tools) |
-| Cable USB | Para instalar la app y aplicar el ajuste una única vez |
+| Android | 10 or newer (`minSdk 29`) |
+| Launcher | One whose swipe-up (or search bar) opens the **global search**. Tested with Xiaomi's launcher on HyperOS |
+| Computer | Linux, macOS or Windows with [ADB (Android Platform Tools)](https://developer.android.com/tools/releases/platform-tools) |
+| USB cable | To install the app and apply the setting, once |
 
 ---
 
-## Instalación paso a paso
+## Step-by-step installation
 
-### 1. Activar las opciones de desarrollador en el móvil
+### 1. Enable developer options on the phone
 
-1. **Ajustes → Sobre el teléfono.**
-2. Pulsa **7 veces** sobre "Versión de HyperOS" (o "Versión de MIUI") hasta que aparezca *"Ahora eres desarrollador"*.
-3. Ve a **Ajustes → Ajustes adicionales → Opciones de desarrollador** y activa:
-   - **Depuración USB**
-   - **Instalar vía USB** (en Xiaomi: requiere cuenta Mi y SIM insertada)
-   - **Depuración USB (ajustes de seguridad)**: recomendado en Xiaomi para que el paso 4 funcione
+1. **Settings → About phone.**
+2. Tap **"HyperOS version"** (or "MIUI version") **7 times**, until you see *"You are now a developer"*.
+3. Go to **Settings → Additional settings → Developer options** and enable:
+   - **USB debugging**
+   - **Install via USB** (Xiaomi: requires a Mi account and a SIM card)
+   - **USB debugging (Security settings)**: recommended on Xiaomi so that step 4 works
 
-### 2. Conectar el móvil al ordenador
+### 2. Connect the phone to the computer
 
 ```bash
 adb devices
 ```
 
-Debe aparecer tu móvil con el estado `device`. Si pone `unauthorized`, acepta en el móvil el aviso *"¿Permitir depuración USB?"*.
+Your phone should be listed as `device`. If it says `unauthorized`, accept the *"Allow USB debugging?"* prompt on the phone.
 
-### 3. Instalar la app
+### 3. Install the app
 
-Descarga el APK desde la sección *Releases* o compílalo tú mismo (ver [Compilar desde el código fuente](#compilar-desde-el-código-fuente)) e instálalo:
+Download the APK from the *Releases* section, or build it yourself (see [Building from source](#building-from-source)), then:
 
 ```bash
 adb install app-debug.apk
 ```
 
-> **En Xiaomi:** aparecerá en el móvil un aviso *"¿Instalar esta app vía USB?"* con una cuenta atrás. **Tienes que pulsar Instalar en el móvil.** Si no, la instalación falla con `INSTALL_FAILED_USER_RESTRICTED`.
+> **On Xiaomi phones** a prompt *"Install this app via USB?"* appears on the phone with a countdown. **You must tap Install on the phone.** Otherwise installation fails with `INSTALL_FAILED_USER_RESTRICTED`.
 
-### 4. Convertir Buscador en la búsqueda global
+### 4. Make Buscador the global search
 
 ```bash
 adb shell settings put secure search_global_search_activity com.octavio.buscador/com.octavio.buscador.SearchActivity
 ```
 
-Comprueba que se ha guardado:
+Check that it was saved:
 
 ```bash
 adb shell settings get secure search_global_search_activity
 # com.octavio.buscador/com.octavio.buscador.SearchActivity
 ```
 
-### 5. Configurar el gesto del lanzador
+### 5. Configure the launcher gesture
 
-En el lanzador de Xiaomi: **Ajustes → Pantalla de inicio → Deslizar hacia arriba** (el nombre puede variar según la versión) → **Buscar**.
+In Xiaomi's launcher: **Settings → Home screen → Swipe up** (the exact name varies between versions) → **Search**.
 
-> Si está en "Nada" o "Centro de contenido", el gesto no llegará a Buscador.
+> If it is set to "Nothing" or "Content center", the gesture will never reach Buscador.
 
-### 6. (Opcional) Navegación por gestos
+### 6. (Optional) Gesture navigation
 
-Buscador **no depende** del modo de navegación, pero está pensado para convivir con los gestos de Android:
-**Ajustes → Pantalla de inicio → Navegación del sistema → Gestos.**
+Buscador does **not** depend on the navigation mode, but it is designed to coexist with Android's gestures:
+**Settings → Home screen → System navigation → Gestures.**
 
-### 7. Probar
+### 7. Try it
 
-Ve a la pantalla de inicio y desliza hacia arriba **empezando a media pantalla**, no desde el borde inferior. Debe aparecer *"Buscar apps"* con el teclado abierto.
-
----
-
-## Uso
-
-- **Buscar:** escribe cualquier parte del nombre. `whats` → WhatsApp, `ajus` → Ajustes, `camara` → Cámara.
-- **Abrir rápido:** si solo queda un resultado, pulsa la tecla **→ / Intro** del teclado.
-- **Favoritos:** mantén pulsada una app para añadirla o quitarla (aparece una ★). Con el buscador vacío, tus favoritas salen arriba. El máximo es 5; si intentas añadir una sexta verás el aviso *"Máximo 5 favoritos"*.
-- **Cerrar:** botón o gesto **Atrás**, o tirar de la lista hacia abajo cuando está arriba del todo.
-- **Desde el icono:** Buscador también aparece como app normal en tu lanzador, por si quieres abrirlo tocando su icono.
+Go to the home screen and swipe up **starting from the middle of the screen** (not from the bottom edge). *"Search apps"* should appear with the keyboard open.
 
 ---
 
-## Compilar desde el código fuente
+## Usage
 
-### Herramientas
+- **Search:** type any part of the name. `whats` → WhatsApp, `sett` → Settings, `camara` → Cámara.
+- **Quick open:** when a single result is left, press the keyboard's **→ / Enter** key.
+- **Favorites:** long-press an app to add or remove it (a ★ appears).
+  - With an empty search, favorites are listed first.
+  - The limit is 5; trying to add a sixth shows *"You can have up to 5 favorites"*.
+- **Close:** **Back** (button or gesture), or pull the list down when it is already at the top.
+- **From its icon:** Buscador also appears as a regular app in your launcher, in case you want to open it by tapping.
 
-| Herramienta | Versión usada |
+---
+
+## Building from source
+
+### Toolchain
+
+| Tool | Version used |
 |---|---|
-| JDK | 17–21 **completo** (con `javac`; un JRE no sirve) |
-| Android SDK | Plataforma 36 (`compileSdk 36`) |
-| Gradle | 8.14.3 (incluido mediante el *wrapper* `./gradlew`) |
+| JDK | 17–21, a **full JDK** (with `javac`; a JRE is not enough) |
+| Android SDK | Platform 36 (`compileSdk 36`) |
+| Gradle | 8.14.3 (bundled through the `./gradlew` wrapper) |
 | Android Gradle Plugin | 8.13.0 |
 | Kotlin | 2.2.20 |
 | UI | Jetpack Compose (BOM 2025.10.00), Material 3 |
 
-### Pasos
+### Steps
 
 ```bash
 git clone https://github.com/sergio-octavio/launcher-buscador.git
 cd launcher-buscador
 
-# Dile a Gradle dónde está tu Android SDK (este archivo no se sube al repositorio)
+# Tell Gradle where your Android SDK is (this file is git-ignored)
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 
-# Si tu Java por defecto no trae javac, apunta a un JDK completo, por ejemplo el de Android Studio:
-# export JAVA_HOME=/ruta/a/android-studio/jbr
+# If your default Java has no javac, point to a full JDK, e.g. Android Studio's:
+# export JAVA_HOME=/path/to/android-studio/jbr
 
 ./gradlew :app:assembleDebug
 ```
 
-El APK queda en:
+The APK is written to:
 
 ```
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Para compilar e instalar en el móvil conectado en un solo paso:
+To build and install on the connected phone in one step:
 
 ```bash
 ./gradlew :app:installDebug
 ```
 
-> **Nota sobre versiones de Java:** Gradle 8.14 no funciona con Java 25. Si tu Android Studio trae un JBR 25, usa un JDK 17 o 21.
+> **About Java versions:** Gradle 8.14 does not run on Java 25. If your Android Studio bundles a JBR 25, use a JDK 17 or 21 instead.
 
 ---
 
-## Estructura del proyecto
+## Project structure
 
 ```
 launcher-buscador/
 ├── app/
-│   ├── build.gradle.kts                      # Configuración del módulo (SDK, Compose, dependencias)
+│   ├── build.gradle.kts                      # Module config: SDK levels, Compose, dependencies
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml           # SearchActivity + intent GLOBAL_SEARCH + <queries>
+│       │   ├── AndroidManifest.xml           # SearchActivity, GLOBAL_SEARCH filter, <queries>; no permissions
 │       │   ├── java/com/octavio/buscador/
-│       │   │   ├── SearchActivity.kt         # Pantalla flotante: estado, abrir apps, favoritos
-│       │   │   ├── AppRepository.kt          # Lista de apps e iconos (LauncherApps), siempre actualizada
-│       │   │   ├── AppSearch.kt              # AppEntry, normalize() y filterApps(): búsqueda pura
-│       │   │   ├── Favorites.kt              # Lógica de favoritos (máx. 5) y su guardado
-│       │   │   └── ui/SearchPanel.kt         # Interfaz Compose: campo, lista, gestos de cierre
-│       │   └── res/                          # Textos y tema transparente
+│       │   │   ├── SearchActivity.kt         # Floating screen: state, opening apps, favorites
+│       │   │   ├── AppRepository.kt          # App list and icons (LauncherApps), always current
+│       │   │   ├── AppSearch.kt              # AppEntry, normalize(), filterApps(): pure search logic
+│       │   │   ├── Favorites.kt              # Favorites rules (max 5) and their storage
+│       │   │   └── ui/SearchPanel.kt         # Compose UI: field, list, close gestures
+│       │   └── res/
+│       │       ├── values/strings.xml        # English strings (default)
+│       │       ├── values-es/strings.xml     # Spanish translation
+│       │       └── values/themes.xml         # Translucent window theme
 │       └── test/java/com/octavio/buscador/
-│           ├── AppSearchTest.kt              # Pruebas de búsqueda y orden
-│           └── FavoritesTest.kt              # Pruebas de favoritos
-├── docs/superpowers/                         # Diseño y plan de implementación del proyecto
-├── build.gradle.kts, settings.gradle.kts     # Configuración de Gradle
-└── gradlew, gradle/                          # Gradle wrapper
+│           ├── AppSearchTest.kt              # Search and ranking tests
+│           └── FavoritesTest.kt              # Favorites tests
+├── docs/superpowers/                         # Design notes and implementation plan (project history)
+├── build.gradle.kts, settings.gradle.kts     # Gradle configuration
+├── gradlew, gradle/                          # Gradle wrapper
+└── LICENSE                                   # MIT
 ```
 
-### Responsabilidades
+### Responsibilities
 
-- **`AppSearch.kt`.** Sin dependencias de Android.
-  - `normalize("  Cámara ")` devuelve `"camara"`.
-  - `filterApps(apps, query)` devuelve las apps que coinciden, ordenadas por relevancia: empieza por → palabra que empieza por → contiene, y luego alfabético.
+- **`AppSearch.kt`.** No Android dependencies.
+  - `normalize("  Cámara ")` returns `"camara"`.
+  - `filterApps(apps, query)` returns the matching apps ranked: starts with → a word starts with → contains, then alphabetical.
 - **`Favorites.kt`.**
-  - `toggleFavorite` añade o quita respetando el máximo.
-  - `editFavorites` descarta antes las apps desinstaladas, para que no ocupen hueco.
-  - `resolveFavorites` convierte las claves guardadas en apps instaladas.
-  - `favoritesFirst` pone las favoritas arriba cuando la búsqueda está vacía.
-  - `FavoritesStore` las guarda en `SharedPreferences`.
-- **`AppRepository.kt`.** Es único para todo el proceso.
-  - Carga las apps en un hilo de fondo y escucha instalaciones y desinstalaciones con `LauncherApps.Callback`.
-  - Guarda los iconos en caché.
-  - Abre apps con `LauncherApps.startMainActivity`. Si la app ya no existe, avisa con un *toast* en lugar de fallar.
+  - `toggleFavorite` adds or removes a favorite while respecting the limit.
+  - `editFavorites` first drops uninstalled apps so they never take up a slot.
+  - `resolveFavorites` turns stored keys into installed apps.
+  - `favoritesFirst` puts favorites on top while the search is empty.
+  - `FavoritesStore` persists them in `SharedPreferences`.
+- **`AppRepository.kt`.** One instance per process.
+  - Loads apps on a background thread and listens for installs and removals with `LauncherApps.Callback`.
+  - Caches icons.
+  - Launches apps through `LauncherApps.startMainActivity`. If an app is gone, the caller shows a toast instead of crashing.
 - **`SearchActivity.kt`.**
-  - Es una ventana transparente que se abre encima de lo que haya.
-  - Se cierra sola al abrir una app o al salir a otra cosa, así la próxima vez empieza limpia.
+  - A translucent window that opens over whatever is on screen.
+  - It closes itself after opening an app or when you leave, so every opening starts fresh.
 - **`SearchPanel.kt`.**
-  - El teclado se abre automáticamente al aparecer.
-  - Intro abre la app si solo hay un resultado.
-  - La pulsación larga gestiona los favoritos.
-  - Atrás o tirar hacia abajo cierran el panel.
-  - El panel se traga los toques para que no lleguen a lo que hay debajo.
+  - The keyboard opens automatically.
+  - Enter opens the app when only one result is left.
+  - Long press toggles favorites.
+  - Back or pull-down closes the panel.
+  - The panel swallows every touch, so nothing underneath is triggered by accident.
+
+All public functions and classes carry KDoc comments that explain the *why*, not just the *what*.
 
 ---
 
-## Pruebas
+## Tests
 
 ```bash
 ./gradlew :app:testDebugUnitTest
 ```
 
-Son pruebas unitarias JVM (JUnit 4) de toda la lógica que no depende de la pantalla:
+JVM unit tests (JUnit 4) cover all the logic that does not depend on the screen:
 
-| Prueba | Qué garantiza |
+| Test | What it guarantees |
 |---|---|
-| `emptyQueryReturnsAllSortedByLabel` | Sin texto, todas las apps en orden alfabético (con tildes bien ordenadas) |
-| `ignoresCaseAccentsAndSurroundingSpaces` | `"  CAMARA "` encuentra "Cámara" |
-| `prefixMatchesBeforeWordStartBeforeContains` | "Cámara" sale antes que "Google Cámara" al buscar `cam` |
-| `containsMatchesComeLast` | Las coincidencias en mitad del nombre van al final |
-| `noMatchesReturnsEmpty` | Sin coincidencias, lista vacía |
-| `sameLabelAppsAreBothKept` / `distinctKeysForSameLabel` | Dos apps con el mismo nombre aparecen las dos |
-| `addsWhenAbsent` / `removesWhenPresent` / `ignoresAddBeyondMax` | Añadir, quitar y límite de 5 favoritos |
-| `uninstalledFavoritesAreDropped` | Un favorito desinstalado no aparece |
-| `uninstalledFavoritesFreeTheirSlotWhenEditing` | Un favorito desinstalado no ocupa hueco |
-| `favoritesComeFirstWhenQueryIsEmpty` / `favoritesDoNotReorderARealSearch` | Favoritos arriba solo con la búsqueda vacía |
+| `emptyQueryReturnsAllSortedByLabel` | With no text, every app in alphabetical order (accents sorted correctly) |
+| `ignoresCaseAccentsAndSurroundingSpaces` | `"  CAMARA "` finds "Cámara" |
+| `prefixMatchesBeforeWordStartBeforeContains` | "Cámara" ranks above "Google Cámara" for `cam` |
+| `containsMatchesComeLast` | Matches in the middle of a name come last |
+| `noMatchesReturnsEmpty` | No match, empty list |
+| `sameLabelAppsAreBothKept` / `distinctKeysForSameLabel` | Two apps with the same name are both listed |
+| `addsWhenAbsent` / `removesWhenPresent` / `ignoresAddBeyondMax` | Adding, removing and the 5-favorite limit |
+| `uninstalledFavoritesAreDropped` | An uninstalled favorite is not shown |
+| `uninstalledFavoritesFreeTheirSlotWhenEditing` | An uninstalled favorite does not take a slot |
+| `favoritesComeFirstWhenQueryIsEmpty` / `favoritesDoNotReorderARealSearch` | Favorites on top only for an empty search |
 
-El comportamiento en pantalla (gesto, teclado, abrir apps, Atrás) se ha comprobado a mano en un móvil real y en un emulador.
-
----
-
-## Privacidad y permisos
-
-- **Sin permiso de internet.** La app no puede enviar nada a ningún sitio.
-- **Sin servicio de accesibilidad** y sin dibujar sobre otras apps.
-- **Sin `QUERY_ALL_PACKAGES`.** Solo ve las apps que tienen icono en el lanzador, que son las mismas que ves tú.
-- **Lo único que guarda** son las claves de tus favoritos (`paquete/actividad`), en el almacenamiento privado de la app.
+On-screen behavior was verified by hand on a real phone and on an emulator: the gesture, the keyboard, opening apps and Back.
 
 ---
 
-## Compatibilidad
+## Privacy and permissions
 
-| Dispositivo | Sistema | Estado |
+- **No internet permission.** The app cannot send anything anywhere.
+- **No accessibility service** and no drawing over other apps.
+- **No `QUERY_ALL_PACKAGES`.** It only sees apps that have a launcher icon, which are the same apps you see.
+- **The only data stored** is the list of favorite keys (`package/activity`), in the app's private storage.
+
+---
+
+## Compatibility
+
+| Device | System | Status |
 |---|---|---|
-| Xiaomi Redmi Note 13 Pro+ 5G (23090RA98G) | HyperOS 3 · Android 16 | ✅ Probado: gesto del inicio, búsqueda, abrir apps, gestos de navegación intactos |
-| Emulador Pixel 7 | Android 14 | ✅ Búsqueda, favoritos y apertura de apps |
-| Otros Xiaomi / Redmi / POCO con HyperOS o MIUI | — | Probablemente funcione si el gesto "Buscar" del inicio está disponible. Sin probar |
-| Otros lanzadores | — | Funciona si su gesto o barra de búsqueda lanza la **búsqueda global** del sistema. Sin probar |
+| Xiaomi Redmi Note 13 Pro+ 5G (23090RA98G) | HyperOS 3 · Android 16 | ✅ Tested: home-screen gesture, search, opening apps, navigation gestures untouched |
+| Pixel 7 emulator | Android 14 | ✅ Search, favorites and opening apps |
+| Other Xiaomi / Redmi / POCO on HyperOS or MIUI | — | Likely works if the home-screen "Search" gesture is available. Untested |
+| Other launchers | — | Works if their gesture or search bar fires the system **global search**. Untested |
 
-Si lo pruebas en otro móvil, abre un *issue* contando el modelo y el resultado.
+If you try it on another phone, please open an issue with the model and the result.
 
 ---
 
-## Desinstalar y volver a como estaba
+## Uninstalling and restoring the original behavior
 
 ```bash
 adb uninstall com.octavio.buscador
 adb shell settings delete secure search_global_search_activity
 ```
 
-Basta con desinstalar: Android vuelve solo a la búsqueda por defecto (Google) porque Buscador ya no está instalado. El segundo comando simplemente deja el ajuste limpio.
+Uninstalling is enough: Android goes back to the default search (Google) because Buscador is no longer installed. The second command just clears the leftover setting.
 
-También puedes desinstalarlo desde el móvil como cualquier otra app y, si quieres, ejecutar después el segundo comando.
+You can also uninstall it from the phone like any other app and optionally run the second command afterwards.
 
 ---
 
-## Solución de problemas
+## Troubleshooting
 
-| Síntoma | Causa probable | Solución |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `INSTALL_FAILED_USER_RESTRICTED` al instalar | Xiaomi pide confirmar en pantalla y no se aceptó a tiempo | Repite `adb install` con el móvil desbloqueado delante y pulsa **Instalar** |
-| `adb devices` muestra `unauthorized` | No se aceptó la depuración USB | Desbloquea el móvil y acepta el aviso; si no aparece, desconecta y vuelve a conectar |
-| Al deslizar se sigue abriendo Google | El ajuste no se guardó o se borró | Ejecuta de nuevo el paso 4 y comprueba con `settings get`. En Xiaomi activa *Depuración USB (ajustes de seguridad)* |
-| Al deslizar no pasa nada | El gesto del lanzador está en "Nada" o "Centro de contenido" | Ponlo en **Buscar** (paso 5) |
-| Se abren las apps recientes en vez del buscador | Empezaste el gesto en el borde inferior | Empieza a **media pantalla** |
-| Dejó de funcionar tras una actualización del sistema | Algunas actualizaciones restauran ajustes | Repite el paso 4 |
-| Error de compilación sobre `javac` o *toolchain* | Tu Java es un JRE o es Java 25 | Usa un JDK 17 o 21 completo (`export JAVA_HOME=...`) |
+| `INSTALL_FAILED_USER_RESTRICTED` when installing | Xiaomi asks for on-screen confirmation, which was not given in time | Run `adb install` again with the phone unlocked in front of you and tap **Install** |
+| `adb devices` shows `unauthorized` | USB debugging was not accepted | Unlock the phone and accept the prompt; if it does not appear, unplug and replug |
+| Swiping still opens Google | The setting was not saved, or was reset | Run step 4 again and check with `settings get`. On Xiaomi, enable *USB debugging (Security settings)* |
+| Swiping does nothing | The launcher gesture is set to "Nothing" or "Content center" | Set it to **Search** (step 5) |
+| Recent apps open instead of the search | The gesture started at the bottom edge | Start from the **middle** of the screen |
+| Stopped working after a system update | Some updates reset settings | Repeat step 4 |
+| Build error about `javac` or the toolchain | Your Java is a JRE, or Java 25 | Use a full JDK 17 or 21 (`export JAVA_HOME=...`) |
 
 ---
 
-## Limitaciones conocidas
+## Known limitations
 
-- **Solo desde la pantalla de inicio.** Dentro de otras apps, deslizar hacia arriba es hacer *scroll*, y capturarlo rompería el uso normal del móvil.
-- **Requiere ADB una vez** para el ajuste de búsqueda global: Android no permite cambiarlo desde el propio móvil.
-- **Apps clonadas** (Dual apps de Xiaomi), **perfil de trabajo** y **espacio privado** no aparecen: solo se listan las apps del usuario principal.
-- Detalles menores pendientes:
-  - la primera apertura tras reiniciar el móvil puede ir algo más lenta mientras se dibujan los iconos;
-  - si una actualización cambia solo el icono de una app, puede verse el anterior hasta reiniciar el móvil.
-
----
-
-## Proyectos parecidos
-
-- [Quick Search](https://f-droid.org/en/packages/com.tk.quicksearch/): buscador de código abierto de apps, contactos, ajustes y archivos, con barra flotante.
-- [Smart Edge: Sidebar & Gestures](https://apt.izzysoft.de/fdroid/index/apk/com.imi.smartedge.sidebar.panel?repo=main): panel lateral que se abre deslizando desde el borde.
-- [Kvaesitso](https://github.com/Ed9en/Kvaesitso) y [µLauncher](https://github.com/jrpie/launcher): lanzadores completos centrados en la búsqueda (sustituyen al lanzador del sistema).
-- [Key Mapper](https://f-droid.org/en/packages/io.github.sds100.keymapper/): asigna gestos y botones a acciones.
-
-La diferencia de Buscador es que **reutiliza el gesto nativo del lanzador**, sin sustituirlo y sin permisos especiales.
+- **Home screen only.** Inside other apps, swiping up is scrolling, and capturing it would break normal use of the phone.
+- **ADB is needed once** for the global-search setting: Android does not let apps change it from the phone itself.
+- **Not listed:** cloned apps (Xiaomi Dual apps), work-profile apps and private-space apps. Only the main user's apps are listed.
+- Minor rough edges:
+  - The first opening after a reboot can be slightly slower while icons are drawn.
+  - If an update changes only an app's icon, the old icon may show until the phone restarts.
 
 ---
 
-## Licencia
+## Similar projects
 
-Publicado bajo la [licencia MIT](LICENSE): puedes usar, copiar, modificar y distribuir el código libremente, siempre que mantengas el aviso de copyright y de licencia.
+- [Quick Search](https://f-droid.org/en/packages/com.tk.quicksearch/): open-source search for apps, contacts, settings and files, with a floating bar.
+- [Smart Edge: Sidebar & Gestures](https://apt.izzysoft.de/fdroid/index/apk/com.imi.smartedge.sidebar.panel?repo=main): a side panel opened by swiping from the edge.
+- [Kvaesitso](https://github.com/Ed9en/Kvaesitso) and [µLauncher](https://github.com/jrpie/launcher): full, search-focused launchers (they replace the system launcher).
+- [Key Mapper](https://f-droid.org/en/packages/io.github.sds100.keymapper/): maps gestures and buttons to actions.
+
+What sets Buscador apart is that it **reuses the launcher's own gesture**, without replacing the launcher and without special permissions.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE). You may use, copy, modify and distribute the code freely, as long as the copyright and license notice are kept.

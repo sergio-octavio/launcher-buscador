@@ -3,6 +3,10 @@ package com.octavio.buscador
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * Unit tests for the favorites logic: the 5-item limit, handling of uninstalled apps
+ * and the "favorites first" ordering of an empty search.
+ */
 class FavoritesTest {
     @Test fun addsWhenAbsent() =
         assertEquals(listOf("a", "b"), toggleFavorite(listOf("a"), "b"))

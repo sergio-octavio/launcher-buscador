@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Ventana transparente: el buscador flota sobre lo que haya debajo. -->
+    <!--
+        Translucent window: the search panel floats over whatever was on screen (usually the
+        home screen) instead of opening a full opaque screen. All drawing is done by Compose.
+    -->
     <style name="Theme.Buscador" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
